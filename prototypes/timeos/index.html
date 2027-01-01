@@ -1,0 +1,635 @@
+<!-- Provenance: copied as-is 2027-01-01 from krv6246-cell/timeos index.html (Time OS prototype, 2026-06-06) into prototypes/timeos/ during consolidation into one Time Density repository. Original repository not deleted or archived. Prototype / working layer, not author canon; model formalizations inside are not attributed to Aleksandr without his confirmation. -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Time OS — Live in Your Own Time</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #0a0a0f; --surface: #12121a; --surface2: #1a1a26;
+    --accent: #6c63ff; --accent2: #a78bfa; --text: #e8e8f0; --text2: #8888aa;
+    --border: #2a2a3a;
+  }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif; min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+
+  /* LANG SWITCHER */
+  .lang-bar { position: fixed; top: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 420px; z-index: 200; display: flex; justify-content: flex-end; padding: 10px 16px; background: rgba(10,10,15,0.9); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .lang-toggle { display: flex; background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; }
+  .lang-btn { padding: 5px 14px; font-size: 12px; font-weight: 700; border: none; background: none; color: var(--text2); cursor: pointer; transition: all 0.2s; letter-spacing: 0.5px; }
+  .lang-btn.active { background: var(--accent); color: white; border-radius: 20px; }
+
+  /* NAV */
+  .nav { width: 100%; max-width: 420px; position: fixed; bottom: 0; background: rgba(18,18,26,0.95); backdrop-filter: blur(20px); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 12px 0 20px; z-index: 100; }
+  .nav-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: none; color: var(--text2); font-size: 10px; cursor: pointer; padding: 4px 12px; border-radius: 12px; transition: all 0.2s; }
+  .nav-btn.active { color: var(--accent2); }
+  .nav-btn svg { width: 22px; height: 22px; }
+
+  /* SCREENS */
+  .screen { display: none; width: 100%; max-width: 420px; min-height: 100vh; padding: 90px 20px 100px; flex-direction: column; gap: 16px; }
+  .screen.active { display: flex; }
+  .screen-title { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 4px; }
+  .screen-subtitle { font-size: 13px; color: var(--text2); margin-bottom: 8px; }
+
+  /* CARDS */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 20px; }
+  .card-label { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .card-value { font-size: 36px; font-weight: 700; letter-spacing: -1px; color: var(--text); }
+  .card-value.accent { color: var(--accent2); }
+  .card-sub { font-size: 13px; color: var(--text2); margin-top: 4px; }
+
+  /* OPERATOR */
+  .operator-card { border-radius: 24px; overflow: hidden; position: relative; height: 200px; border: 1px solid rgba(108,99,255,0.3); }
+  .operator-card img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+  .operator-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(10,10,15,0.95) 0%, rgba(10,10,15,0.3) 60%, transparent 100%); display: flex; flex-direction: column; justify-content: flex-end; padding: 20px; }
+  .operator-title { font-size: 18px; font-weight: 800; letter-spacing: -0.5px; color: white; }
+  .operator-sub { font-size: 12px; color: var(--accent2); margin-top: 3px; }
+  .operator-badge { position: absolute; top: 14px; right: 14px; background: rgba(108,99,255,0.25); border: 1px solid rgba(108,99,255,0.5); backdrop-filter: blur(8px); border-radius: 20px; padding: 4px 12px; font-size: 11px; color: var(--accent2); font-weight: 600; }
+
+  /* HOME HERO */
+  .home-hero { background: linear-gradient(135deg, #1a1a3e 0%, #12121a 100%); border: 1px solid rgba(108,99,255,0.3); border-radius: 24px; padding: 28px 24px; text-align: center; }
+  .home-hero .phase-badge { display: inline-block; background: rgba(108,99,255,0.2); border: 1px solid rgba(108,99,255,0.4); border-radius: 20px; padding: 4px 14px; font-size: 12px; color: var(--accent2); margin-bottom: 16px; }
+  .home-hero .big-day { font-size: 64px; font-weight: 800; letter-spacing: -2px; line-height: 1; color: white; }
+  .home-hero .big-day span { font-size: 20px; font-weight: 400; color: var(--text2); }
+  .home-hero .year-label { font-size: 14px; color: var(--text2); margin-top: 8px; }
+  .phase-indicator { display: flex; gap: 6px; margin: 16px 0 8px; justify-content: center; }
+  .phase-dot { height: 4px; flex: 1; border-radius: 2px; background: var(--border); max-width: 60px; }
+  .phase-dot.active { background: var(--accent); }
+  .phase-dot.done { background: rgba(108,99,255,0.4); }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* DENSITY */
+  .density-selector { display: flex; gap: 8px; }
+  .density-btn { flex: 1; padding: 14px 8px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface2); color: var(--text2); font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; text-align: center; }
+  .density-btn.active-minus1 { border-color: #4f46e5; background: rgba(79,70,229,0.15); color: #818cf8; }
+  .density-btn.active-zero { border-color: #7c3aed; background: rgba(124,58,237,0.15); color: #a78bfa; }
+  .density-btn.active-plus1 { border-color: #a855f7; background: rgba(168,85,247,0.15); color: #c084fc; }
+  .density-btn .btn-icon { font-size: 20px; display: block; margin-bottom: 4px; }
+
+  /* WORK TIMER */
+  .work-timer-card { background: linear-gradient(135deg, rgba(79,70,229,0.12), rgba(168,85,247,0.08)); border: 1px solid rgba(108,99,255,0.3); border-radius: 20px; padding: 20px; }
+  .work-timer-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .work-timer-title { font-size: 13px; font-weight: 600; color: var(--accent2); }
+  .work-session-count { background: rgba(108,99,255,0.15); border: 1px solid rgba(108,99,255,0.3); border-radius: 10px; padding: 3px 10px; font-size: 11px; color: var(--accent2); }
+  .work-timer-display { font-size: 48px; font-weight: 800; letter-spacing: -2px; color: white; text-align: center; margin: 8px 0; font-variant-numeric: tabular-nums; }
+  .work-timer-display.running { color: var(--accent2); }
+  .work-timer-display.break-mode { color: #34d399; }
+  .work-mode-label { text-align: center; font-size: 12px; color: var(--text2); margin-bottom: 14px; text-transform: uppercase; letter-spacing: 1px; }
+  .work-progress-bar { height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; margin-bottom: 14px; }
+  .work-progress-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, #4f46e5, #a855f7); transition: width 1s linear; }
+  .work-progress-fill.break { background: linear-gradient(90deg, #059669, #34d399); }
+  .work-ctrl-btns { display: flex; gap: 8px; }
+  .work-btn { flex: 1; padding: 11px; border-radius: 12px; border: none; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .work-btn.start { background: var(--accent); color: white; }
+  .work-btn.stop { background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+  .work-btn.skip { background: rgba(52,211,153,0.15); color: #34d399; border: 1px solid rgba(52,211,153,0.3); }
+
+  /* CYCLE TIMER */
+  .timer-circle-wrap { display: flex; justify-content: center; align-items: center; padding: 20px 0; }
+  .timer-circle { position: relative; width: 220px; height: 220px; }
+  .timer-circle svg { transform: rotate(-90deg); width: 220px; height: 220px; }
+  .timer-circle .circle-bg { fill: none; stroke: var(--surface2); stroke-width: 12; }
+  .timer-circle .circle-prog { fill: none; stroke: url(#grad); stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+  .timer-circle .timer-inner { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; }
+  .timer-circle .timer-time { font-size: 32px; font-weight: 700; letter-spacing: -1px; }
+  .timer-circle .timer-label { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; }
+  .ctrl-btns { display: flex; gap: 10px; justify-content: center; }
+  .ctrl-btn { padding: 12px 28px; border-radius: 14px; border: none; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .ctrl-btn.primary { background: var(--accent); color: white; }
+  .ctrl-btn.secondary { background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+
+  /* AGE */
+  .age-compare { background: linear-gradient(135deg, rgba(108,99,255,0.1), rgba(167,139,250,0.05)); border: 1px solid rgba(108,99,255,0.25); border-radius: 24px; padding: 28px 24px; text-align: center; }
+  .age-real { font-size: 14px; color: var(--text2); margin-bottom: 8px; }
+  .age-internal-label { font-size: 12px; color: var(--accent2); text-transform: uppercase; letter-spacing: 1px; margin-top: 16px; margin-bottom: 4px; }
+  .age-internal-value { font-size: 56px; font-weight: 800; letter-spacing: -2px; color: white; }
+  .age-internal-unit { font-size: 16px; color: var(--text2); }
+  .age-delta { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; background: rgba(167,139,250,0.1); border: 1px solid rgba(167,139,250,0.2); border-radius: 20px; padding: 6px 14px; font-size: 13px; color: var(--accent2); }
+
+  /* SETTINGS */
+  .setting-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-label { font-size: 14px; color: var(--text); }
+  .setting-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .setting-control { display: flex; align-items: center; gap: 10px; }
+  .setting-val { font-size: 16px; font-weight: 600; color: var(--accent2); min-width: 30px; text-align: center; }
+  .step-btn { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .step-btn:hover { background: var(--accent); border-color: var(--accent); }
+
+  /* DENSITY SCREEN */
+  .density-bar-wrap { margin-top: 8px; }
+  .density-bar-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+  .density-bar { height: 8px; background: var(--surface2); border-radius: 4px; overflow: hidden; margin-bottom: 12px; }
+  .density-bar-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #4f46e5, #a855f7); transition: width 0.5s ease; }
+  .stat-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-row .stat-val { color: var(--accent2); font-weight: 600; }
+  .info-box { background: rgba(108,99,255,0.08); border: 1px solid rgba(108,99,255,0.2); border-radius: 16px; padding: 16px; font-size: 13px; color: var(--text2); line-height: 1.6; }
+  .info-box strong { color: var(--accent2); }
+  ::-webkit-scrollbar { width: 0; }
+</style>
+</head>
+<body>
+
+<!-- LANG SWITCHER -->
+<div class="lang-bar">
+  <div class="lang-toggle">
+    <button class="lang-btn active" id="btn-ru" onclick="setLang('ru')">RU</button>
+    <button class="lang-btn" id="btn-en" onclick="setLang('en')">EN</button>
+  </div>
+</div>
+
+<!-- ====== HOME ====== -->
+<div class="screen active" id="screen-home">
+  <div class="screen-title">Time OS</div>
+  <div class="screen-subtitle" data-ru="Живи в своём времени" data-en="Live in Your Own Time"></div>
+
+  <div class="operator-card">
+    <img src="https://media.base44.com/images/public/6a0f1143b5f0e9c43b50c54d/f74dae425_Copilot_20260412_174146.png" alt="Time Operator">
+    <div class="operator-overlay">
+      <div class="operator-title" data-ru="Оператор Времени" data-en="Time Operator"></div>
+      <div class="operator-sub">Time Density · TD Paradigm</div>
+    </div>
+    <div class="operator-badge">⚡ Online</div>
+  </div>
+
+  <div class="home-hero">
+    <div class="phase-badge" id="home-phase-badge">—</div>
+    <div class="big-day" id="home-day-num">—<span id="home-day-word"> день</span></div>
+    <div class="year-label" id="home-year-label">—</div>
+    <div class="phase-indicator" id="home-phase-dots"></div>
+  </div>
+
+  <div>
+    <div class="card-label" style="padding:0 4px 8px" data-ru="Режим сегодняшнего дня" data-en="Today's Density Mode"></div>
+    <div class="density-selector">
+      <button class="density-btn" onclick="setDensity(-1)" id="btn-m1">
+        <span class="btn-icon">🌊</span>−1<br><span class="d-label" style="font-size:10px;font-weight:400" data-ru="Потенциал" data-en="Potential"></span>
+      </button>
+      <button class="density-btn active-zero" onclick="setDensity(0)" id="btn-0">
+        <span class="btn-icon">⚡</span>0<br><span class="d-label" style="font-size:10px;font-weight:400" data-ru="Выбор" data-en="Choice"></span>
+      </button>
+      <button class="density-btn" onclick="setDensity(1)" id="btn-p1">
+        <span class="btn-icon">🎯</span>+1<br><span class="d-label" style="font-size:10px;font-weight:400" data-ru="Действие" data-en="Action"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- WORK TIMER -->
+  <div class="work-timer-card">
+    <div class="work-timer-top">
+      <div class="work-timer-title" data-ru="⏱ Рабочий час · 45 мин" data-en="⏱ Work Block · 45 min"></div>
+      <div class="work-session-count"><span data-ru="Сессий:" data-en="Sessions:"></span> <span id="home-session-count">0</span></div>
+    </div>
+    <div class="work-timer-display" id="home-work-display">45:00</div>
+    <div class="work-mode-label" id="home-work-mode" data-ru="готов к работе" data-en="ready to focus"></div>
+    <div class="work-progress-bar"><div class="work-progress-fill" id="home-work-prog" style="width:100%"></div></div>
+    <div class="work-ctrl-btns">
+      <button class="work-btn start" id="home-work-btn" onclick="toggleWork()" data-ru="▶ Старт" data-en="▶ Start"></button>
+      <button class="work-btn stop" onclick="resetWork()">↺</button>
+      <button class="work-btn skip" onclick="skipToBreak()" data-ru="☕ Перерыв" data-en="☕ Break"></button>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-label" data-ru="Реальное время" data-en="Real Time"></div>
+      <div class="card-value" id="real-time" style="font-size:24px">--:--</div>
+      <div class="card-sub" id="real-date">--</div>
+    </div>
+    <div class="card">
+      <div class="card-label" data-ru="Внутреннее время" data-en="Internal Time"></div>
+      <div class="card-value accent" id="internal-time" style="font-size:24px">--:--</div>
+      <div class="card-sub" id="time-offset">—</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label" data-ru="До конца фазы" data-en="Phase ends in"></div>
+    <div class="card-value accent" id="home-phase-timer">--:--:--</div>
+    <div class="card-sub" id="home-day-timer">—</div>
+  </div>
+
+  <div class="info-box" data-ru="<strong>Time Density</strong> — твоё время нелинейно. −1 это поток потенциала, 0 — момент чистого выбора, +1 — линейное действие." data-en="<strong>Time Density</strong> — your time is non-linear. −1 is the flow of potential, 0 is the pure moment of choice, +1 is linear action."></div>
+</div>
+
+<!-- ====== TIMER ====== -->
+<div class="screen" id="screen-timer">
+  <div class="screen-title" data-ru="Таймер цикла" data-en="Cycle Timer"></div>
+  <div class="screen-subtitle" data-ru="Твои внутренние сутки" data-en="Your internal day"></div>
+
+  <div class="timer-circle-wrap">
+    <div class="timer-circle">
+      <svg viewBox="0 0 220 220">
+        <defs>
+          <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" style="stop-color:#4f46e5"/>
+            <stop offset="100%" style="stop-color:#a855f7"/>
+          </linearGradient>
+        </defs>
+        <circle class="circle-bg" cx="110" cy="110" r="96"/>
+        <circle class="circle-prog" id="circle-prog" cx="110" cy="110" r="96" stroke-dasharray="603" stroke-dashoffset="0"/>
+      </svg>
+      <div class="timer-inner">
+        <div class="timer-time" id="timer-display">--:--:--</div>
+        <div class="timer-label" id="timer-phase-label">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="text-align:center">
+    <div class="card-label" data-ru="До конца суток" data-en="Day ends in"></div>
+    <div class="card-value accent" id="timer-day-left" style="font-size:28px">--:--:--</div>
+  </div>
+
+  <div class="ctrl-btns">
+    <button class="ctrl-btn primary" id="timer-start-btn" onclick="toggleTimer()" data-ru="▶ Старт" data-en="▶ Start"></button>
+    <button class="ctrl-btn secondary" onclick="resetTimer()" data-ru="↺ Сброс" data-en="↺ Reset"></button>
+    <button class="ctrl-btn secondary" onclick="nextPhase()" data-ru="→ Фаза" data-en="→ Phase"></button>
+  </div>
+
+  <div class="work-timer-card">
+    <div class="work-timer-top">
+      <div class="work-timer-title" data-ru="⏱ Рабочий час · 45 мин" data-en="⏱ Work Block · 45 min"></div>
+      <div class="work-session-count"><span data-ru="Сессий:" data-en="Sessions:"></span> <span id="t-session-count">0</span></div>
+    </div>
+    <div class="work-timer-display" id="t-work-display">45:00</div>
+    <div class="work-mode-label" id="t-work-mode" data-ru="готов к работе" data-en="ready to focus"></div>
+    <div class="work-progress-bar"><div class="work-progress-fill" id="t-work-prog" style="width:100%"></div></div>
+    <div class="work-ctrl-btns">
+      <button class="work-btn start" id="t-work-btn" onclick="toggleWork()" data-ru="▶ Старт" data-en="▶ Start"></button>
+      <button class="work-btn stop" onclick="resetWork()">↺</button>
+      <button class="work-btn skip" onclick="skipToBreak()" data-ru="☕ Перерыв" data-en="☕ Break"></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label" data-ru="Параметры суток" data-en="Day Settings"></div>
+    <div class="stat-row"><span data-ru="Длина суток" data-en="Day length"></span><span class="stat-val" id="t-day-len">20h</span></div>
+    <div class="stat-row"><span data-ru="Фаз в сутках" data-en="Phases per day"></span><span class="stat-val" id="t-phases">4</span></div>
+    <div class="stat-row"><span data-ru="Текущая фаза" data-en="Current phase"></span><span class="stat-val" id="t-cur-phase">1</span></div>
+    <div class="stat-row"><span data-ru="Длина фазы" data-en="Phase length"></span><span class="stat-val" id="t-phase-len">5h</span></div>
+  </div>
+</div>
+
+<!-- ====== AGE ====== -->
+<div class="screen" id="screen-age">
+  <div class="screen-title" data-ru="Мой возраст" data-en="My Age"></div>
+  <div class="screen-subtitle" data-ru="Как меняется жизнь в другой метрике" data-en="Life in a different time metric"></div>
+
+  <div class="age-compare">
+    <div class="age-real"><span data-ru="Реальный возраст:" data-en="Real age:"></span> <strong id="age-real-val" style="color:var(--text)">--</strong> <span data-ru="лет" data-en="yr"></span></div>
+    <div class="age-internal-label" data-ru="Внутренний возраст" data-en="Internal Age"></div>
+    <div class="age-internal-value"><span id="age-internal-val">--</span><span class="age-internal-unit" data-ru=" лет" data-en=" yr"></span></div>
+    <div class="age-delta">+<span id="age-delta-val">--</span> <span data-ru="лет дополнительно" data-en="extra years lived"></span></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-label" data-ru="Прожито дней" data-en="Days Lived"></div>
+      <div class="card-value accent" id="age-days" style="font-size:28px">--</div>
+      <div class="card-sub" data-ru="внутренних суток" data-en="internal days"></div>
+    </div>
+    <div class="card">
+      <div class="card-label" data-ru="Внутренних лет" data-en="Internal Years"></div>
+      <div class="card-value accent" id="age-int-years" style="font-size:28px">--</div>
+      <div class="card-sub" data-ru="по вашей системе" data-en="in your system"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label" data-ru="Прогноз через 10 лет" data-en="Forecast in 10 years"></div>
+    <div class="stat-row"><span data-ru="Реальный возраст" data-en="Real age"></span><span class="stat-val" id="prog-real">--</span></div>
+    <div class="stat-row"><span data-ru="Внутренний возраст" data-en="Internal age"></span><span class="stat-val" id="prog-internal">--</span></div>
+    <div class="stat-row"><span data-ru="Внутренних дней" data-en="Internal days"></span><span class="stat-val" id="prog-days">--</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-label" data-ru="Дата рождения" data-en="Date of Birth"></div>
+    <input type="date" id="birth-date" style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:16px;padding:10px 14px;width:100%;margin-top:8px;" onchange="updateAge()">
+  </div>
+</div>
+
+<!-- ====== DENSITY ====== -->
+<div class="screen" id="screen-density">
+  <div class="screen-title" data-ru="Плотность времени" data-en="Time Density"></div>
+  <div class="screen-subtitle" data-ru="Твоя временная архитектура" data-en="Your temporal architecture"></div>
+
+  <div class="card">
+    <div class="card-label" data-ru="Индекс плотности сегодня" data-en="Today's Density Index"></div>
+    <div class="card-value accent" id="density-index" style="font-size:40px">0.72</div>
+    <div class="card-sub" id="density-mode-label">—</div>
+    <div class="density-bar-wrap" style="margin-top:12px">
+      <div class="density-bar"><div class="density-bar-fill" id="density-bar" style="width:72%"></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label" data-ru="Плотность по режимам" data-en="Density by Mode"></div>
+    <div style="margin-top:8px">
+      <div class="density-bar-label"><span>🌊 −1 <span data-ru="Потенциал" data-en="Potential"></span></span><span>ρₜ = 1.0</span></div>
+      <div class="density-bar"><div class="density-bar-fill" style="width:100%"></div></div>
+      <div class="density-bar-label"><span>⚡ 0 <span data-ru="Выбор" data-en="Choice"></span></span><span>ρₜ = 0.72</span></div>
+      <div class="density-bar"><div class="density-bar-fill" style="width:72%"></div></div>
+      <div class="density-bar-label"><span>🎯 +1 <span data-ru="Действие" data-en="Action"></span></span><span>ρₜ = 0.40</span></div>
+      <div class="density-bar"><div class="density-bar-fill" style="width:40%"></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label" data-ru="Статистика цикла" data-en="Cycle Stats"></div>
+    <div class="stat-row"><span data-ru="Внутренних циклов в год" data-en="Internal cycles/year"></span><span class="stat-val" id="cycles-year">--</span></div>
+    <div class="stat-row"><span data-ru="Субъективных часов в день" data-en="Subjective hours/day"></span><span class="stat-val" id="subj-hours">--</span></div>
+    <div class="stat-row"><span data-ru="Сжатие" data-en="Compression"></span><span class="stat-val" id="compression">--</span></div>
+    <div class="stat-row"><span data-ru="Рабочих сессий сегодня" data-en="Work sessions today"></span><span class="stat-val" id="density-sessions">0</span></div>
+    <div class="stat-row"><span data-ru="Продуктивных минут" data-en="Productive minutes"></span><span class="stat-val" id="density-prod-min">0</span></div>
+  </div>
+
+  <div class="info-box" data-ru="ρₜ — это не скорость. Это <strong>насыщенность момента</strong>. Рабочий блок 45 мин экономит 25% времени vs стандартного часа." data-en="ρₜ is not speed. It is the <strong>saturation of the moment</strong>. A 45-min work block saves 25% vs the standard hour."></div>
+</div>
+
+<!-- ====== SETTINGS ====== -->
+<div class="screen" id="screen-settings">
+  <div class="screen-title" data-ru="Конструктор" data-en="Builder"></div>
+  <div class="screen-subtitle" data-ru="Настрой свою систему времени" data-en="Customize your time system"></div>
+
+  <div style="display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:16px;">
+    <img src="https://media.base44.com/images/public/6a0f1143b5f0e9c43b50c54d/f74dae425_Copilot_20260412_174146.png" style="width:52px;height:52px;border-radius:14px;object-fit:cover;object-position:center top;border:1px solid rgba(108,99,255,0.3)">
+    <div>
+      <div style="font-size:14px;font-weight:700" data-ru="Оператор Времени" data-en="Time Operator"></div>
+      <div style="font-size:12px;color:var(--accent2);margin-top:2px">TD Paradigm · Aleksandr Kravetskyy</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label" data-ru="Параметры суток" data-en="Day Parameters"></div>
+    <div class="setting-row">
+      <div><div class="setting-label" data-ru="Длина суток" data-en="Day length"></div><div class="setting-sub" data-ru="Часов в твоих сутках" data-en="Hours in your day"></div></div>
+      <div class="setting-control"><button class="step-btn" onclick="adjustSetting('dayHours',-1)">−</button><div class="setting-val" id="set-dayHours">20</div><button class="step-btn" onclick="adjustSetting('dayHours',1)">+</button></div>
+    </div>
+    <div class="setting-row">
+      <div><div class="setting-label" data-ru="Фаз в сутках" data-en="Phases per day"></div><div class="setting-sub" data-ru="Циклов внутри дня" data-en="Cycles within the day"></div></div>
+      <div class="setting-control"><button class="step-btn" onclick="adjustSetting('phases',-1)">−</button><div class="setting-val" id="set-phases">4</div><button class="step-btn" onclick="adjustSetting('phases',1)">+</button></div>
+    </div>
+    <div class="setting-row">
+      <div><div class="setting-label" data-ru="Дней в году" data-en="Days per year"></div><div class="setting-sub" data-ru="Длина внутреннего года" data-en="Internal year length"></div></div>
+      <div class="setting-control"><button class="step-btn" onclick="adjustSetting('yearDays',-5)">−</button><div class="setting-val" id="set-yearDays">300</div><button class="step-btn" onclick="adjustSetting('yearDays',5)">+</button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label" data-ru="Рабочий таймер" data-en="Work Timer"></div>
+    <div class="setting-row">
+      <div><div class="setting-label" data-ru="Рабочий блок (мин)" data-en="Work block (min)"></div><div class="setting-sub" data-ru="Минут фокусной работы" data-en="Minutes of focus"></div></div>
+      <div class="setting-control"><button class="step-btn" onclick="adjustSetting('workMin',-5)">−</button><div class="setting-val" id="set-workMin">45</div><button class="step-btn" onclick="adjustSetting('workMin',5)">+</button></div>
+    </div>
+    <div class="setting-row">
+      <div><div class="setting-label" data-ru="Перерыв (мин)" data-en="Break (min)"></div><div class="setting-sub" data-ru="Минут отдыха" data-en="Minutes of rest"></div></div>
+      <div class="setting-control"><button class="step-btn" onclick="adjustSetting('breakMin',-1)">−</button><div class="setting-val" id="set-breakMin">10</div><button class="step-btn" onclick="adjustSetting('breakMin',1)">+</button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label" data-ru="Начало системы" data-en="System Start Date"></div>
+    <div class="setting-row" style="border:none;padding-top:8px">
+      <div class="setting-label" data-ru="Дата старта" data-en="Start date"></div>
+      <input type="date" id="set-start-date" style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:14px;padding:8px 12px;" onchange="updateAll()">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label" data-ru="Предпросмотр" data-en="Preview"></div>
+    <div class="stat-row"><span data-ru="Длина фазы" data-en="Phase length"></span><span class="stat-val" id="prev-phase">5h</span></div>
+    <div class="stat-row"><span data-ru="Экономия (45 vs 60 мин)" data-en="Time saved (45 vs 60 min)"></span><span class="stat-val">25%</span></div>
+    <div class="stat-row"><span data-ru="Дней системы с начала" data-en="System days since start"></span><span class="stat-val" id="prev-days-since">--</span></div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="nav-btn active" id="nav-home" onclick="showScreen('home')">
+    <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+    <span data-ru="Главная" data-en="Home"></span>
+  </button>
+  <button class="nav-btn" id="nav-timer" onclick="showScreen('timer')">
+    <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+    <span data-ru="Таймер" data-en="Timer"></span>
+  </button>
+  <button class="nav-btn" id="nav-age" onclick="showScreen('age')">
+    <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+    <span data-ru="Возраст" data-en="My Age"></span>
+  </button>
+  <button class="nav-btn" id="nav-density" onclick="showScreen('density')">
+    <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+    <span data-ru="Плотность" data-en="Density"></span>
+  </button>
+  <button class="nav-btn" id="nav-settings" onclick="showScreen('settings')">
+    <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+    <span data-ru="Настройки" data-en="Settings"></span>
+  </button>
+</nav>
+
+<script>
+// ====== STATE ======
+let lang = 'ru';
+const state = {
+  dayHours:20, phases:4, yearDays:300,
+  startDate: (() => { const d=new Date(); d.setFullYear(d.getFullYear()-3); return d; })(),
+  density:0,
+  timerRunning:false, timerSeconds:0, currentPhase:1,
+  workMin:45, breakMin:10,
+  workRunning:false, workSeconds:45*60,
+  workMode:'work', workSessions:0, workInterval:null,
+};
+
+// ====== LANG ======
+function setLang(l) {
+  lang = l;
+  document.getElementById('btn-ru').classList.toggle('active', l==='ru');
+  document.getElementById('btn-en').classList.toggle('active', l==='en');
+  document.querySelectorAll('[data-ru]').forEach(el => {
+    const val = el.getAttribute('data-'+l);
+    if(val !== null) el.innerHTML = val;
+  });
+  updateAll();
+}
+
+function t(ru, en) { return lang==='ru' ? ru : en; }
+
+// ====== NAV ======
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  document.getElementById('nav-'+name).classList.add('active');
+  updateAll();
+}
+
+// ====== DENSITY ======
+function setDensity(val) {
+  state.density = val;
+  document.querySelectorAll('.density-btn').forEach(b=>b.classList.remove('active-minus1','active-zero','active-plus1'));
+  if(val===-1) document.getElementById('btn-m1').classList.add('active-minus1');
+  if(val===0)  document.getElementById('btn-0').classList.add('active-zero');
+  if(val===1)  document.getElementById('btn-p1').classList.add('active-plus1');
+  const labels = {ru:{'-1':'Потенциал (−1)','0':'Выбор (0)','1':'Действие (+1)'}, en:{'-1':'Potential (−1)','0':'Choice (0)','1':'Action (+1)'}};
+  const indices = {'-1':'1.00','0':'0.72','1':'0.40'};
+  const bars = {'-1':'100','0':'72','1':'40'};
+  document.getElementById('density-index').textContent = indices[val];
+  document.getElementById('density-mode-label').textContent = (lang==='ru'?'Режим: ':'Mode: ') + labels[lang][val];
+  document.getElementById('density-bar').style.width = bars[val]+'%';
+}
+
+// ====== WORK TIMER ======
+function fmt2(sec) { const m=Math.floor(sec/60),s=sec%60; return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`; }
+
+function updateWorkDisplay() {
+  const totalSec = state.workMode==='work' ? state.workMin*60 : state.breakMin*60;
+  const elapsed = totalSec - state.workSeconds;
+  const pct = Math.max(0,Math.min(100,(elapsed/totalSec)*100));
+  const timeStr = fmt2(state.workSeconds);
+  const modeLabel = state.workMode==='work' ? t('🎯 фокусная работа','🎯 focus mode') : t('☕ перерыв','☕ break time');
+  const isBreak = state.workMode==='break';
+  ['home','t'].forEach(p=>{
+    const disp=document.getElementById(`${p}-work-display`);
+    const mode=document.getElementById(`${p}-work-mode`);
+    const prog=document.getElementById(`${p}-work-prog`);
+    const btn=document.getElementById(`${p}-work-btn`);
+    const cnt=document.getElementById(`${p==='home'?'home':'t'}-session-count`);
+    if(disp){disp.textContent=timeStr;disp.className='work-timer-display'+(state.workRunning?(isBreak?' break-mode':' running'):'');}
+    if(mode) mode.textContent=modeLabel;
+    if(prog){prog.style.width=pct+'%';prog.className='work-progress-fill'+(isBreak?' break':'');}
+    if(btn) btn.textContent=state.workRunning?t('⏸ Пауза','⏸ Pause'):t('▶ Старт','▶ Start');
+    if(cnt) cnt.textContent=state.workSessions;
+  });
+  const ds=document.getElementById('density-sessions');
+  const dp=document.getElementById('density-prod-min');
+  if(ds) ds.textContent=state.workSessions;
+  if(dp) dp.textContent=(state.workSessions*state.workMin)+t(' мин',' min');
+}
+
+function toggleWork() {
+  if(state.workRunning){clearInterval(state.workInterval);state.workRunning=false;}
+  else {
+    state.workRunning=true;
+    state.workInterval=setInterval(()=>{
+      state.workSeconds--;
+      if(state.workSeconds<=0){
+        if(state.workMode==='work'){state.workSessions++;state.workMode='break';state.workSeconds=state.breakMin*60;}
+        else{state.workMode='work';state.workSeconds=state.workMin*60;}
+        if(navigator.vibrate) navigator.vibrate([300,100,300]);
+      }
+      updateWorkDisplay();
+    },1000);
+  }
+  updateWorkDisplay();
+}
+function resetWork(){clearInterval(state.workInterval);state.workRunning=false;state.workMode='work';state.workSeconds=state.workMin*60;updateWorkDisplay();}
+function skipToBreak(){if(state.workMode==='work'){state.workSessions++;state.workMode='break';state.workSeconds=state.breakMin*60;}else{state.workMode='work';state.workSeconds=state.workMin*60;}updateWorkDisplay();}
+
+// ====== SETTINGS ======
+const limits={dayHours:[12,36],phases:[2,8],yearDays:[200,500],workMin:[15,90],breakMin:[5,30]};
+function adjustSetting(k,d){const[mn,mx]=limits[k];state[k]=Math.max(mn,Math.min(mx,state[k]+d));const el=document.getElementById('set-'+k);if(el)el.textContent=state[k];if(k==='workMin'||k==='breakMin'){state.workSeconds=state.workMin*60;resetWork();}updateAll();}
+
+// ====== CYCLE TIMER ======
+let timerInterval=null;
+function getPhaseSeconds(){return state.dayHours*3600/state.phases;}
+function getDaySeconds(){return state.dayHours*3600;}
+function formatTime(sec){const h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60),s=sec%60;return`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;}
+
+function toggleTimer(){
+  if(state.timerRunning){clearInterval(timerInterval);state.timerRunning=false;document.getElementById('timer-start-btn').textContent=t('▶ Старт','▶ Start');}
+  else{if(state.timerSeconds<=0)state.timerSeconds=getPhaseSeconds();state.timerRunning=true;document.getElementById('timer-start-btn').textContent=t('⏸ Пауза','⏸ Pause');timerInterval=setInterval(()=>{state.timerSeconds--;if(state.timerSeconds<=0){state.currentPhase=(state.currentPhase%state.phases)+1;state.timerSeconds=getPhaseSeconds();}updateTimerDisplay();},1000);}
+}
+function resetTimer(){clearInterval(timerInterval);state.timerRunning=false;state.timerSeconds=getPhaseSeconds();state.currentPhase=1;document.getElementById('timer-start-btn').textContent=t('▶ Старт','▶ Start');updateTimerDisplay();}
+function nextPhase(){state.currentPhase=(state.currentPhase%state.phases)+1;state.timerSeconds=getPhaseSeconds();updateTimerDisplay();}
+
+function updateTimerDisplay(){
+  const phSec=getPhaseSeconds(),daySec=getDaySeconds();
+  const elapsed=phSec-state.timerSeconds;
+  document.getElementById('circle-prog').style.strokeDashoffset=603*(1-elapsed/phSec);
+  document.getElementById('timer-display').textContent=formatTime(state.timerSeconds);
+  document.getElementById('timer-phase-label').textContent=t(`Фаза ${state.currentPhase} из ${state.phases}`,`Phase ${state.currentPhase} of ${state.phases}`);
+  const dayRemaining=daySec-(state.currentPhase-1)*phSec-(phSec-state.timerSeconds);
+  document.getElementById('timer-day-left').textContent=formatTime(Math.max(0,Math.floor(dayRemaining)));
+  document.getElementById('home-phase-timer').textContent=formatTime(state.timerSeconds);
+  document.getElementById('home-day-timer').textContent=t('До конца суток: ','Day ends in: ')+formatTime(Math.max(0,Math.floor(dayRemaining)));
+}
+
+// ====== UPDATE ALL ======
+function updateAll(){
+  const now=new Date();
+  document.getElementById('real-time').textContent=now.toLocaleTimeString(lang==='ru'?'ru':'en',{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('real-date').textContent=now.toLocaleDateString(lang==='ru'?'ru':'en',{day:'numeric',month:'long'});
+
+  const dayMs=state.dayHours*3600*1000;
+  const elapsedInDay=(now-state.startDate)%dayMs;
+  const internalHour=Math.floor(elapsedInDay/(dayMs/state.dayHours));
+  const internalMin=Math.floor((elapsedInDay%(dayMs/state.dayHours))/(dayMs/state.dayHours)*60);
+  document.getElementById('internal-time').textContent=`${String(internalHour).padStart(2,'0')}:${String(internalMin).padStart(2,'0')}`;
+  const diff=internalHour-(now.getHours()+now.getMinutes()/60);
+  document.getElementById('time-offset').textContent=t('Сдвиг: ','Offset: ')+(diff>=0?'+':'')+diff.toFixed(1)+'h';
+
+  const elapsedMs=now-state.startDate;
+  const totalInternalDays=Math.floor(elapsedMs/dayMs);
+  const internalYear=Math.floor(totalInternalDays/state.yearDays)+1;
+  const dayInYear=(totalInternalDays%state.yearDays)+1;
+
+  document.getElementById('home-day-num').innerHTML=`${dayInYear}<span> ${t('день','day')}</span>`;
+  document.getElementById('home-year-label').textContent=t(`Год ${internalYear} · Внутренний календарь`,`Year ${internalYear} · Internal Calendar`);
+
+  const curPhase=Math.floor(elapsedInDay/dayMs*state.phases)+1;
+  document.getElementById('home-phase-badge').textContent=t(`Фаза ${curPhase} из ${state.phases}`,`Phase ${curPhase} of ${state.phases}`);
+
+  const dots=document.getElementById('home-phase-dots');dots.innerHTML='';
+  for(let i=1;i<=state.phases;i++){const d=document.createElement('div');d.className='phase-dot'+(i<curPhase?' done':i===curPhase?' active':'');dots.appendChild(d);}
+
+  if(state.timerSeconds===0)state.timerSeconds=getPhaseSeconds();
+  updateTimerDisplay();
+  updateWorkDisplay();
+
+  document.getElementById('t-day-len').textContent=state.dayHours+'h';
+  document.getElementById('t-phases').textContent=state.phases;
+  document.getElementById('t-cur-phase').textContent=state.currentPhase;
+  document.getElementById('t-phase-len').textContent=(state.dayHours/state.phases).toFixed(1)+'h';
+
+  updateAge();
+
+  document.getElementById('cycles-year').textContent=Math.round(365*24/state.dayHours);
+  document.getElementById('subj-hours').textContent=state.dayHours+'h';
+  document.getElementById('compression').textContent='x'+(24/state.dayHours).toFixed(2);
+  document.getElementById('prev-phase').textContent=(state.dayHours/state.phases).toFixed(1)+'h';
+  document.getElementById('prev-days-since').textContent=totalInternalDays+t(' дн',' d');
+  ['dayHours','phases','yearDays','workMin','breakMin'].forEach(k=>{const el=document.getElementById('set-'+k);if(el)el.textContent=state[k];});
+}
+
+function updateAge(){
+  const bv=document.getElementById('birth-date').value;
+  const bd=bv?new Date(bv):(()=>{const d=new Date();d.setFullYear(d.getFullYear()-35);return d;})();
+  const realMs=Date.now()-bd.getTime();
+  const realYears=realMs/(365.25*24*3600*1000);
+  const intDays=realMs/(state.dayHours*3600*1000);
+  const intYears=intDays/state.yearDays;
+  const delta=intYears-realYears;
+  document.getElementById('age-real-val').textContent=realYears.toFixed(1);
+  document.getElementById('age-internal-val').textContent=intYears.toFixed(1);
+  document.getElementById('age-days').textContent=Math.floor(intDays).toLocaleString();
+  document.getElementById('age-int-years').textContent=intYears.toFixed(1);
+  document.getElementById('age-delta-val').textContent=(delta>=0?'+':'')+delta.toFixed(1);
+  const f10=realMs+10*365.25*24*3600*1000;
+  document.getElementById('prog-real').textContent=(realYears+10).toFixed(0)+t(' лет',' yr');
+  document.getElementById('prog-internal').textContent=(f10/(state.dayHours*3600*1000)/state.yearDays).toFixed(1)+t(' лет',' yr');
+  document.getElementById('prog-days').textContent=Math.floor(f10/(state.dayHours*3600*1000)).toLocaleString();
+}
+
+// ====== INIT ======
+const defaultStart=new Date();defaultStart.setFullYear(defaultStart.getFullYear()-3);
+state.startDate=defaultStart;
+document.getElementById('set-start-date').value=defaultStart.toISOString().split('T')[0];
+setLang('ru');
+setInterval(updateAll,1000);
+</script>
+</body>
+</html>
